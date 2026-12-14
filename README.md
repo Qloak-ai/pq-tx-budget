@@ -1,14 +1,35 @@
-# pq-tx-budget
+<p align="center"><img src=".github/preview.png" alt="pq-tx-budget" width="100%"></p>
 
-How many bytes and compute units a signature check takes inside a Solana transaction, for Ed25519 and three
-post-quantum options: Falcon-512, ML-DSA-44 and WOTS+ (hash-based). Two parts:
+Measured bytes and compute units for one signature check inside a Solana transaction: Ed25519 next to three post-quantum schemes, Falcon-512, ML-DSA-44 and WOTS+.
 
-- **A measurement lab.** Minimal verifier programs, run on a local validator. Every compute-unit number in this
-  README comes from a run recorded in [runs/](runs/), with the commands that made it.
-- **A small size library** (`@qloak/pq-tx-budget`, TypeScript, no dependencies). It computes exact serialized sizes
-  for legacy, v0 and v1 transactions, and how many verifications of each scheme fit under each size limit.
+[qloak-ai.xyz](https://qloak-ai.xyz) · [X](https://x.com/qloakai) · [All repos](https://github.com/Qloak-ai)
 
-Nothing here touches a public cluster except one read of mainnet feature status.
+## What it does
+
+- Runs minimal verifier programs for each scheme on a local validator and records every transaction (bytes, compute
+  units, signature, error) in [runs/](runs/). Every compute-unit figure below comes from such a run.
+- Tries each scheme three ways where it can: inline in a classic transaction, inline in a v1 transaction, and staged
+  into a buffer over several transactions.
+- Ships a small TypeScript size library (`@qloak/pq-tx-budget`, no dependencies) that gives exact serialized sizes for
+  legacy, v0 and v1 transactions and how many verifications of each scheme fit under each size limit.
+- Touches no public cluster, apart from one read of mainnet feature status.
+
+## Quick start
+
+Needs Rust, the Agave 4.4 (or newer) tools (`cargo build-sbf`, `solana-test-validator`: v1 transactions need them),
+and Node 20.19 or newer.
+
+```sh
+npm install
+scripts/build.sh                     # the programs, SBPF v3 and v2
+cargo test --release -p lab          # litesvm: valid signatures pass, tampered ones fail, staged = inline
+npm test                             # the size model, checked against the measured transactions
+scripts/run-local.sh runs/<date>     # fresh local validator on its own ports, every case, raw.json + run.log
+npm run results -- runs/<date>       # results/results.json, src/results.ts and the README tables
+```
+
+`runs/2026-12-08/` holds the run behind this README: `raw.json` (every transaction: bytes, compute units, signature,
+error), `run.log` and `versions.txt`. Program ids in it are random local addresses.
 
 ## Results
 
@@ -113,23 +134,6 @@ vectors: never use them for anything else.
 
 The programs are a lab. They check a signature and return success or an error; they hold no funds, guard nothing and
 are not audited. Do not deploy them as a security component.
-
-## Reproduce
-
-Needs Rust, the Agave 4.4 (or newer) tools (`cargo build-sbf`, `solana-test-validator`: v1 transactions need them),
-and Node 20.19 or newer.
-
-```sh
-npm install
-scripts/build.sh                     # the programs, SBPF v3 and v2
-cargo test --release -p lab          # litesvm: valid signatures pass, tampered ones fail, staged = inline
-npm test                             # the size model, checked against the measured transactions
-scripts/run-local.sh runs/<date>     # fresh local validator on its own ports, every case, raw.json + run.log
-npm run results -- runs/<date>       # results/results.json, src/results.ts and the README tables
-```
-
-`runs/2026-12-08/` holds the run behind this README: `raw.json` (every transaction: bytes, compute units, signature,
-error), `run.log` and `versions.txt`. Program ids in it are random local addresses.
 
 ## Library
 
